@@ -39,10 +39,10 @@ Tip: always save the **date and time** an event happend.
 - 
 
 # Aggregate-Roots
-Aggregate-roots' responsibility is to keep its state consistent - at all times!
-It guards its state by just letting actions (aka "commands") happen, if and only if they are allowed in the current state. I.e. an deactivated article cannot be put into a shopping cart.
+Aggregate-roots' responsibility is to **keep its state consistent** - at all times!
+It **guards its state** by just letting actions (aka "commands") happen, if and only if they are allowed in the current state. I.e. an deactivated article cannot be put into a shopping cart.
 
-In SimpleEventSourcing the aggregate-roots really only contain the logic to
+In SimpleEventSourcing the aggregate-roots really **only contain the logic** to
 - **check** if action is possible
 - **raise an event** if action is possible and action was carried out
 
@@ -71,3 +71,61 @@ public class Article : AggregateRoot<ArticleState, ArticleId>
     }
 }
 ```
+## Child-Entities
+TODO: Describe support for child-entities.
+
+# States
+States hold the **current calculated state** of an entity or projection. A state gets populated by **passing a series of relevant events** into it one after another in **chronological order**.
+
+Here an example of a state for an aggregate-root:
+```csharp
+public class ArticleState : AggregateRootState<ArticleState, ArticleId>
+{
+    public string Articlenumber { get; private set; }
+    public bool Active { get; private set; }
+    public string Description { get; private set; }
+
+    public ArticleState() { }
+    public ArticleState(ArticleState state)
+        : base(state)
+    {
+        Articlenumber = state.Articlenumber;
+        Active = state.Active;
+        Description = state.Description;
+    }
+
+    public ArticleState Apply(ArticleCreated @event)
+    {
+        var s = new ArticleState(this);
+        s.StreamName = @event.Id;
+        s.Articlenumber = @event.Articlenumber;
+        s.Description = @event.Description;
+        s.Active = true;
+
+        return s;
+    }
+
+    public override object ConvertFromStreamName(Type tkey, string streamName)
+    {
+        return new ArticleId(streamName);
+    }
+
+    public override string ConvertToStreamName(Type tkey, object id)
+    {
+        return ((ArticleId)id).Value;
+    }
+}
+
+```
+
+- `AggregateRootState<<type of current state>, <type of aggregate-root key>>`  
+A state for an aggregate-root inherits from `AggregateRootState<,>`.
+- Apply(<type of event> @event)  
+A state can implement any number of handlers for events. Such event handlers are resolved at runtime, no need to register them explicitly.  
+The return-value can be **either `void` or the _type of the current state_**. Returning a **_new_ state** of the same type but with the new changes **underlines the immutability** of a state. If you choose to return `void` it **works**, **but the immutable nature of such a state is lost**.
+
+# Projections
+TODO: describe support for projections
+
+## Transient vs. Persistent Projections
+TODO: describe support for both and the difference between them

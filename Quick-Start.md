@@ -71,6 +71,10 @@ public class Article : AggregateRoot<ArticleState, ArticleId>
     }
 }
 ```
+
+TODO: describe constructor
+TODO: describe `RaiseEvent`
+
 ## Child-Entities
 TODO: Describe support for child-entities.
 

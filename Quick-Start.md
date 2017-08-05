@@ -124,16 +124,19 @@ For informations on the type-parameters, see "Aggregates".
 States hold the **current calculated state** of an entity or projection. A state gets populated by **passing a series of relevant events** into it one after another in **chronological order**.
 
 ## Projections
-The term "projection" is used to describe the **process of converting a stream of events into a more queryable representation**. Actually, this is what states already do, so **projections _are_ states**.
+The term "projection" is used to describe the **process of converting a stream of events into a more queryable representation**. Projections use states for this. You can think of projections as the package of reading a event-stream and states that consume them.
 
-But there are **2 types** of projections/states: 
+But there are **2 types** of projections: 
 - transient and 
 - persistent.
 
 ### Transient vs. Persistent Projections
-TODO: describe support for both and the difference between them
+**Transient projections** are created and started **just-in-time**, to create **_transient_ data** - it is **lost** as soon as the application or code-block completes.
 
-# States of Entities (Transient)
+**Persistent projections** are usually created and started at **application-start**, and **create _persistent_ data**. This data could be **files**, **database-tables**, or **whatever is required**.  
+Persistent projections also **remember** what **event was last processed**, so it can **resume** from there on. SimpleEventSourcing uses an incrementing **checkpoint-number**.
+
+## States of Entities (Transient)
 Here an example of a state for an aggregate-root:
 ```csharp
 public class ArticleState : AggregateRootState<ArticleState, ArticleId>

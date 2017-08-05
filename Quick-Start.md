@@ -35,8 +35,7 @@ With this in place you can **move to different namespaces/assemblies and/or rena
 - Properties  
 Contain the data neccessary to describe the change expressed by the event at hand.  
 Public are ***only* getters, not setters**, because of the immutable nature of events.  
-Tip: always save the **date and time** an event happend.  
-- 
+Tip: always save the **date and time** an event happend.
 
 # Aggregate-Roots
 Aggregate-roots' responsibility is to **keep its state consistent** - at all times!
@@ -85,11 +84,56 @@ Providing an **initial state** could come handy later by the time **snapshots** 
 `RaiseEvent` is used to add a **_new_ event** to the events to be **saved _later_ on**. It adds the event to a **list of _uncommitted_ events**. By **saving the aggregate-root these events get added permanently** in the write-model.
 
 ## Child-Entities
-TODO: Describe support for child-entities.
+Child-entities are entities that **_require_** an **aggregate-root** to exist, i.e. a shopping-cart-item needs a shopping-cart - without it it cannot exist.
+
+Events of child-entities are **saved in the stream of the aggregate-root**. The **state** of the child-entity is **part of the aggregate-root-state** and **_cannot_ exist without it**.
+
+Child-entities **contain logic** to check, whether an action is valid for this child-entity.
+
+I.e. removing a shopping-cart-item from a shopping-cart. If the item would be already marked deleted or the containing shopping-cart is already ordered, the item cannot be removed.
+
+If the action is valid it **raises a new child-event** via the **`RaiseEvent`** method.
+
+Here's an example of a child-entity:
+
+```csharp
+public class ShoppingCartArticle : ChildEntity<ShoppingCartArticleState, ShoppingCartId, ShoppingCartArticleId>
+    {
+        public ShoppingCartArticle() { }
+        public ShoppingCartArticle(ShoppingCart aggregateRoot, IEnumerable<IChildEntityEvent> events) : base(aggregateRoot, events) { }
+        public ShoppingCartArticle(ShoppingCart aggregateRoot, ShoppingCartArticleId shoppingCartArticleId, ArticleId articleId, Articlenumber articlenumber, string description, int quantity, DateTime? dateTime)
+            : base(aggregateRoot, new[] { new ShoppingCartArticlePlaced(aggregateRoot.Id, shoppingCartArticleId, articleId, articlenumber, description, quantity, dateTime ?? DateTime.UtcNow) })
+        {
+
+        }
+
+        public void RemoveFromShoppingCart()
+        {
+            RaiseEvent(new ShoppingCartArticleRemoved(aggregateRootId, Id, StateModel.ArticleId, StateModel.Articlenumber, StateModel.Description, StateModel.Quantity, DateTime.UtcNow));
+        }
+    }
+```
+
+- Constructor  
+The constructor needs a **_reference_** to the containing aggregate-root, its own id and the other required data to build up a valid new child-entity.
+- `ChildEntity<<type of child-entity-state>, <type of aggregate-root-id>, <type of child-entity-id>>`  
+Child-entities must implement `IChildEntity<,,>`, but for convenience just inherit from ChildEntity<,,>.  
+For informations on the type-parameters, see "Aggregates".
 
 # States
 States hold the **current calculated state** of an entity or projection. A state gets populated by **passing a series of relevant events** into it one after another in **chronological order**.
 
+## Projections
+The term "projection" is used to describe the **process of converting a stream of events into a more queryable representation**. Actually, this is what states already do, so **projections _are_ states**.
+
+But there are **2 types** of projections/states: 
+- transient and 
+- persistent.
+
+### Transient vs. Persistent Projections
+TODO: describe support for both and the difference between them
+
+# States of Entities (Transient)
 Here an example of a state for an aggregate-root:
 ```csharp
 public class ArticleState : AggregateRootState<ArticleState, ArticleId>
@@ -136,9 +180,3 @@ A state for an aggregate-root inherits from `AggregateRootState<,>`.
 - Apply(<type of event> @event)  
 A state can implement any number of handlers for events. Such event handlers are resolved at runtime, no need to register them explicitly.  
 The return-value can be **either `void` or the _type of the current state_**. Returning a **_new_ state** of the same type but with the new changes **underlines the immutability** of a state. If you choose to return `void` it **works**, **but the immutable nature of such a state is lost**.
-
-# Projections
-TODO: describe support for projections
-
-## Transient vs. Persistent Projections
-TODO: describe support for both and the difference between them

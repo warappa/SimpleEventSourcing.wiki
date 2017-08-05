@@ -72,8 +72,17 @@ public class Article : AggregateRoot<ArticleState, ArticleId>
 }
 ```
 
-TODO: describe constructor
-TODO: describe `RaiseEvent`
+## Constructor
+The **constructor** of `AggregateRoot<,>` accepts either 
+- **_one_ event** or 
+- a **_list_ of events**  
+Moreover it supports an **optional initial state**.
+
+You can use the overload with one event to **pass** the **creation-event** (as seen in the example above).  
+Providing an **initial state** could come handy later by the time **snapshots** get supported.
+
+## RaiseEvent
+`RaiseEvent` is used to add a **_new_ event** to the events to be **saved _later_ on**. It adds the event to a **list of _uncommitted_ events**. By **saving the aggregate-root these events get added permanently** in the write-model.
 
 ## Child-Entities
 TODO: Describe support for child-entities.

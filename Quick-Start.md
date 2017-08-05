@@ -59,8 +59,8 @@ public class Article : AggregateRoot<ArticleState, ArticleId>
 {
     public Article() : base(Enumerable.Empty<IEvent>()) { }
 
-    public Article(ArticleId id, Articlenumber articlenumber, string description, Money price)
-        : base(new ArticleCreated(id, articlenumber, description, price, DateTime.UtcNow))
+    public Article(ArticleId id, Articlenumber articlenumber, string description)
+        : base(new ArticleCreated(id, articlenumber, description, DateTime.UtcNow))
     {
 
     }

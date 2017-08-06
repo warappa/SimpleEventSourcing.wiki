@@ -183,3 +183,58 @@ A state for an aggregate-root inherits from `AggregateRootState<,>`.
 - Apply(<type of event> @event)  
 A state can implement any number of handlers for events. Such event handlers are resolved at runtime, no need to register them explicitly.  
 The return-value can be **either `void` or the _type of the current state_**. Returning a **_new_ state** of the same type but with the new changes **underlines the immutability** of a state. If you choose to return `void` it **works**, **but the immutable nature of such a state is lost**.
+
+## Projecting
+To project persistent data SimpleEventSourcing offers the `CatchUpProjector<TState>` class.
+
+CatchUpProjector is for persistent states as it saves the last processed checkpoint-number.
+
+TState should be a state inherited from ReadRepositoryState<TState>.
+
+```csharp
+[ControlsReadModels(new[] { typeof(ArticleViewModel) })]
+public class ArticleReadModelState : ReadRepositoryState<ArticleReadModelState>
+{
+    public ArticleReadModelState() { throw new NotSupportedException(); }
+
+    public ArticleReadModelState(IReadRepository readRepository)
+        : base(readRepository)
+    {
+
+    }
+
+    public Task Apply(ArticleCreated @event)
+    {
+        var article = new ArticleViewModel();
+        article.ArticleId = @event.Id;
+        article.Articlenumber = @event.Articlenumber;
+        article.Description = @event.Description;
+        article.Active = true;
+
+        return InsertAsync(article);
+    }
+
+    public Task Apply(ArticleArticlenumberChanged @event)
+    {
+        return UpdateByStreamnameAsync<ArticleViewModel>(@event.Id,
+            article =>
+            {
+                article.Articlenumber = @event.Articlenumber;
+            });
+    }
+}
+```
+
+- `ControlsReadModels`  
+Specifies the **read-model entity-types** used to store the **projected data**. As the name implies, the **tables** represented by this read-model types are **under _full control_ of TState**; **no other state is going to alter this data**. This is required so **multiple projectors** can be running in **parallel** and restarted independently. This is an advantage, if a **faulty or changed projection** needs to be **rebuilt** without rebuilding all others.  
+This attribute's information is used by `CatchUpProjector` to **(re-)generate the tables** with the right schema if no previous handled checkpoint is found (checkpoint-number == `-1`).
+- Constructor  
+Currently it is required to provide a default constructor on states. In this case this is **_not_ supported** and should throw a `NotSupportedException`. A persistent read-repository-state **_needs_ a read-repository** passed in to execute the **CRUD operations** on the data-target.
+- CRUD Operations  
+ReadRepositoryState offers the following methods to simplify the update operations:  
+  * `InsertAsync`
+  * `GetByStreamName`
+  * `UpdateAsync`
+  * `UpdateByIdAsync`
+  * `UpdateByStreamnameAsync` and
+  * `QueryAndUpdateAsync`.
